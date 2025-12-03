@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get version
+        id: version
+        run: |
+          # Use short commit hash and date for version
+          echo "version=$(date +'%Y.%m.%d')-$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+
+      - name: Create zip files
+        run: |
+          cd christmas_datapack && zip -r ../christmas_datapack.zip . && cd ..
+          cd christmas_resourcepack && zip -r ../christmas_resourcepack.zip . && cd ..
+
+      - name: Delete existing release
+        run: gh release delete "latest" --yes || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Release ${{ steps.version.outputs.version }}
+          body: |
+            Automated release from commit ${{ github.sha }}
+
+            ## Downloads
+            - **christmas_datapack.zip** - Install in your world's `datapacks` folder
+            - **christmas_resourcepack.zip** - Install in your `resourcepacks` folder
+          files: |
+            christmas_datapack.zip
+            christmas_resourcepack.zip
+          make_latest: true
